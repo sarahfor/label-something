@@ -18,6 +18,7 @@ export function onePerCategory(predictions){
   const seen=new Set();
   return [...predictions].sort((a,b)=>b.score-a.score).filter(p=>{
     const category=p.class.trim().toLowerCase();
+    if(category==='person')return true;
     if(seen.has(category))return false;
     seen.add(category);return true;
   });

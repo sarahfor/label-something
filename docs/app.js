@@ -1,4 +1,4 @@
-import {clamp,placeLabels,mergeDetections,onePerCategory} from './layout.js?v=unique-types';
+import {clamp,placeLabels,mergeDetections,onePerCategory} from './layout.js?v=people-2';
 import {imageDimensions,savePhoto} from './export.js';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),source=document.createElement('canvas');

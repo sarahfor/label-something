@@ -12,7 +12,7 @@ Save 4K opens the native share/save sheet on touch devices that support file sha
 
 ## Detection and limits
 
-Only the highest-scoring instance of each object category is labeled, so the same category is never repeated across an image.
+Each distinct person can have a label; duplicate detections of the same person are merged. Other object categories show only their highest-scoring instance.
 
 Real TensorFlow.js COCO-SSD (MobileNet v2) inference runs on the visitor's device. This is a conventional object detector, not a vision-language model. It recognizes 80 common object categories and cannot guarantee correct labels. It does not infer occupation or identify a person. Up to 10 labels are displayed, with a minimum confidence of 65%. One whole-image pass and nine overlapping crop passes help detect smaller objects. Reported percentages are model scores, not a guarantee of correctness.
 
