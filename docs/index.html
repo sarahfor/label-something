@@ -8,28 +8,27 @@
   <meta property="og:title" content="Label Something · Sarah Forrest">
   <meta property="og:description" content="Your world, labeled. A little computer vision experiment.">
   <title>Label Something · Sarah Forrest</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=photo-picker-2">
   <script defer src="vendor/lucide.min.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=photo-picker-2"></script>
 </head>
 <body>
   <header><h1>Label Something<span class="period">.</span></h1><a href="https://www.instagram.com/sarforre/" target="_blank" rel="noopener noreferrer">by @sarforre</a></header>
   <main>
     <div class="stage" id="stage">
-      <button id="choose" class="add-image" aria-label="Add image"><span class="glowing-plus"><i data-lucide="plus"></i></span><span>Add image</span></button>
+      <label id="choose" class="add-image photo-picker"><span class="glowing-plus" aria-hidden="true"><i data-lucide="plus"></i></span><span>Add image</span><input id="file" type="file" accept="image/*" aria-label="Add image from your photo library"></label>
       <canvas id="canvas" hidden aria-label="Your photo with object labels"></canvas>
       <div id="processing" class="processing" hidden role="status"><span class="spinner"></span><span id="processing-text">Reading image...</span></div>
     </div>
     <div class="actions" id="actions" hidden>
-      <button id="replace" class="icon-button" aria-label="Add another image" title="Add another image"><i data-lucide="image-plus"></i></button>
+      <label id="replace" class="icon-button photo-picker" title="Choose another photo"><i data-lucide="image-plus" aria-hidden="true"></i><input id="replace-file" type="file" accept="image/*" aria-label="Choose another photo from your library"></label>
       <label class="toggle">Confidence scores<input id="scores" type="checkbox" role="switch"></label>
-      <button id="download" class="download"><i data-lucide="download"></i><span>Download</span></button>
+      <button id="download" class="download" title="Save a 4K PNG (3840px longest edge)"><i data-lucide="download"></i><span id="download-text">Save 4K</span></button>
     </div>
     <p id="status" class="status" role="status" aria-live="polite">Your image stays on your device.</p>
     <p id="error" class="error" role="alert" hidden></p>
     <button id="retry" class="retry" hidden>Try again</button>
   </main>
   <footer><nav aria-label="Connect with Sarah"><a href="https://www.instagram.com/sarforre/" target="_blank" rel="noopener noreferrer"><i data-lucide="instagram"></i>Instagram</a><a href="https://sarahforrestai.com/" target="_blank" rel="noopener noreferrer"><i data-lucide="globe-2"></i>Website</a><a href="https://www.linkedin.com/in/sarforre/" target="_blank" rel="noopener noreferrer"><i data-lucide="linkedin"></i>LinkedIn</a></nav><p>Made by Sarah Forrest · <a href="https://github.com/sarahfor/label-something#privacy" target="_blank" rel="noopener noreferrer">Privacy & model details</a></p></footer>
-  <input id="file" type="file" accept="image/*,.heic,.heif" hidden>
 </body>
 </html>

@@ -14,6 +14,14 @@ export function mergeDetections(predictions) {
   }
   return result;
 }
+export function onePerCategory(predictions){
+  const seen=new Set();
+  return [...predictions].sort((a,b)=>b.score-a.score).filter(p=>{
+    const category=p.class.trim().toLowerCase();
+    if(seen.has(category))return false;
+    seen.add(category);return true;
+  });
+}
 export function overlaps(a, b, gap = 5) { return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y; }
 export function placeLabels(labels, width, height, measure, fontSize) {
   const pad = fontSize * .55, margin = Math.max(5, fontSize * .35);
