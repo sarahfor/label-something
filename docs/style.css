@@ -3,3 +3,4 @@
 .photo-picker input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .photo-picker:focus-within{outline:3px solid #66bce8;outline-offset:4px}
 .photo-picker.icon-button svg{width:18px;height:18px}
+.guidance{margin:18px 0 0}.guidance>label{display:block;font-size:14px;margin-bottom:8px;color:#426c8b}.guidance>label span{color:#7c94a6;font-size:12px}.guidance-input{display:flex;align-items:center;gap:4px;background:#ffffffb8;border:1px solid #cddfeb;border-radius:8px;padding:3px}.guidance-input>input{flex:1;width:0;min-width:0;font:inherit;font-size:16px;border:0;background:transparent;padding:10px;color:#254a67}.guidance-input>input::placeholder{font-size:14px;color:#7895aa}.guidance-input .icon-button{background:transparent}.guidance-input .icon-button[aria-pressed=true]{color:#fff;background:#2e78aa}.privacy-note{font-size:11px;color:#6d8ba2;text-align:center;line-height:1.5;margin:7px 0 0}

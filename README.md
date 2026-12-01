@@ -12,13 +12,21 @@ Save 4K opens the native share/save sheet on touch devices that support file sha
 
 ## Detection and limits
 
-Each distinct person can have a label; duplicate detections of the same person are merged. Other object categories show only their highest-scoring instance.
+Each distinct person can have a label; duplicate detections of the same person are merged. Other object categories appear once. In the basic detector fallback, the highest-scoring instance is kept.
 
-Real TensorFlow.js COCO-SSD (MobileNet v2) inference runs on the visitor's device. This is a conventional object detector, not a vision-language model. It recognizes 80 common object categories and cannot guarantee correct labels. It does not infer occupation or identify a person. Up to 10 labels are displayed, with a minimum confidence of 65%. One whole-image pass and nine overlapping crop passes help detect smaller objects. Reported percentages are model scores, not a guarantee of correctness.
+The primary path sends a resized JPEG (1024px longest edge) and optional labeling instructions to a protected OpenAI vision-language backend. A single request with reasoning disabled returns the labels; the 4K export uses the original image rather than this analysis copy. It identifies visible objects with approximate boxes; it cannot guarantee accuracy. Labels stay literal unless the visitor requests a mood. Personal descriptions must be explicitly provided, not inferred from appearance. The microphone uses the browser's speech-recognition service when supported; dictation fills the instructions field for review before applying.
+
+Vision-language results do not expose calibrated detection scores, so the confidence toggle is disabled for those results. Percentages are never invented. If the service is unavailable, basic TensorFlow.js COCO-SSD detection runs on the device with 80 common categories and a minimum model score of 65%. Text instructions are not applied in that fallback, and the app says so. Basic detector scores are not guarantees of correctness.
+
+Labels use compact translucent charcoal tags with pale type, no connectors, and placement close to objects in available space. Faces and label collisions are penalized; tags can still be dragged to refine placement.
 
 ## Privacy
 
-No backend, API key, analytics, image upload, or server-side image storage. Images are decoded and processed in the browser. Bundled model and library files are downloaded from GitHub Pages. GitHub may log visits for security. Your photo is only shared if you choose the native Share image action. No photos are committed to this repository.
+Photos and instructions pass through the backend to OpenAI with response storage disabled (`store:false`). This app does not persist them; provider retention rules still apply. Exports are composed on the device. API credentials exist only in server-side secret settings, never in this repository or the browser.
+
+The backend counts images added and completed AI runs using random IDs. It stores token usage and estimated cost for a lifetime $100 app-level API budget. Re-labeling an image does not count as another upload. A separate selection does. Daily hashed network identifiers limit abuse and are cleared after two days on active requests. Counts cannot recover activity before tracking started, and blocked/failed network events may be missed. GitHub and hosting/API providers may retain standard infrastructure logs.
+
+The owner-only usage dashboard requires ChatGPT sign-in. The budget applies only to this app, not other uses of the API key, hosting, or taxes. Photos and API secrets are never committed to this repository.
 
 ## Development
 

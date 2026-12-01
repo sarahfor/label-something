@@ -1,15 +1,16 @@
-import {clamp,placeLabels,mergeDetections,onePerCategory} from './layout.js?v=people-2';
+import {clamp,placeLabels,mergeDetections,onePerCategory} from './layout.js?v=placement-3';
 import {imageDimensions,savePhoto} from './export.js';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),source=document.createElement('canvas');
-const state={labels:[],layout:[],busy:false,token:0,loaded:false,filename:'photo',drag:null};
+const state={labels:[],layout:[],busy:false,token:0,loaded:false,filename:'photo',drag:null,uploadId:null};
+const API='https://label-something-usage.sarforre.chatgpt.site';
 const aliases={'cell phone':'phone','potted plant':'plant','dining table':'table','tv':'screen','couch':'sofa'};
 let modelPromise;
 const icons=()=>window.lucide?.createIcons();window.addEventListener('DOMContentLoaded',icons);icons();
 const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 const message=text=>$('status').textContent=text;
 function error(text){$('error').textContent=text;$('error').hidden=!text;}
-function busy(value,text='') {state.busy=value;$('processing').hidden=!value;$('processing-text').textContent=text;$('download').disabled=value||!state.loaded;$('scores').disabled=value||!state.loaded;$('retry').disabled=value;}
+function busy(value,text='') {state.busy=value;$('processing').hidden=!value;$('processing-text').textContent=text;$('download').disabled=value||!state.loaded;$('scores').disabled=value||!state.labels.some(l=>Number.isFinite(l.score));$('scores').title='Only available for basic object-detector scores. Vision-language labels do not have confidence percentages.';$('apply').disabled=value||!state.loaded;$('retry').disabled=value;}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('Model unavailable'));};document.head.append(s);});}
 async function getModel(){
   if(!modelPromise)modelPromise=(async()=>{
@@ -24,9 +25,9 @@ function draw(target=canvas){
   if(!state.loaded)return;
   const ctx=target.getContext('2d');
   ctx.clearRect(0,0,target.width,target.height);ctx.drawImage(source,0,0,target.width,target.height);
-  const font=22*Math.max(target.width,target.height)/1100;
+  const font=18*Math.max(target.width,target.height)/1100;
   ctx.font=`400 ${font}px -apple-system,BlinkMacSystemFont,Arial,sans-serif`;
-  const labels=state.labels.map(l=>({...l,display:l.text+($('scores').checked?` ${Math.round(l.score*100)}%`:'' )}));
+  const labels=state.labels.map(l=>({...l,display:l.text+($('scores').checked&&Number.isFinite(l.score)?` ${Math.round(l.score*100)}%`:'' )}));
   const layout=placeLabels(labels,target.width,target.height,t=>ctx.measureText(t).width,font);
   if(target===canvas)state.layout=layout;
   for(const p of layout){
@@ -49,6 +50,7 @@ async function decode(file){
 }
 async function openFile(file){
   if(!file)return;
+  stopVoice();
   if(file.size>30*1024*1024){error('Choose an image smaller than 30 MB.');return;}
   if(!/^image\//i.test(file.type)&&!(/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name))){error('Choose an image file.');return;}
   const token=++state.token;error('');busy(true,'Reading image...');
@@ -58,11 +60,37 @@ async function openFile(file){
     Object.assign(canvas,imageDimensions(img.naturalWidth,img.naturalHeight,1600));
     source.getContext('2d').drawImage(img,0,0,source.width,source.height);URL.revokeObjectURL(url);
     state.loaded=true;state.labels=[];state.filename=file.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,70)||'photo';
+    state.uploadId=crypto.randomUUID();
+    fetch(API+'/api/uploads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:state.uploadId}),signal:AbortSignal.timeout(6000)}).catch(()=>{});
     $('choose').hidden=true;canvas.hidden=false;$('stage').classList.add('has-photo');$('actions').hidden=false;draw();await detect(token);
   }catch(e){if(token===state.token){error(e.message||'Could not open this image.');busy(false);}}
 }
 async function detect(token=state.token){
-  error('');$('retry').hidden=true;busy(true,'Loading vision model...');message('First use downloads the model. Your photo stays here.');
+  error('');$('retry').hidden=true;busy(true,'Looking at your photo...');message('Sending a smaller copy to OpenAI. The original stays unchanged.');
+  const photo=document.createElement('canvas');
+  try{
+    Object.assign(photo,imageDimensions(source.width,source.height,1024));photo.getContext('2d').drawImage(source,0,0,photo.width,photo.height);
+    // A light coordinate guide helps grounding; it is never included in the saved photo.
+    const guide=photo.getContext('2d');guide.save();guide.font='14px Arial';guide.lineWidth=.7;
+    for(let i=1;i<10;i++){
+      const x=photo.width*i/10,y=photo.height*i/10;
+      guide.strokeStyle='rgba(255,255,255,.5)';guide.beginPath();guide.moveTo(x,0);guide.lineTo(x,photo.height);guide.moveTo(0,y);guide.lineTo(photo.width,y);guide.stroke();
+      for(const [text,tx,ty] of [[`x=${i/10}`,x+3,15],[`y=${i/10}`,3,y-3]]){guide.lineWidth=3;guide.strokeStyle='rgba(255,255,255,.85)';guide.strokeText(text,tx,ty);guide.fillStyle='#26323b';guide.fillText(text,tx,ty);}guide.lineWidth=.7;
+    }guide.restore();
+    const response=await fetch(API+'/api/label',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:crypto.randomUUID(),uploadId:state.uploadId,image:photo.toDataURL('image/jpeg',.82),instructions:$('description').value.trim()}),signal:AbortSignal.timeout(55000)});
+    const result=await response.json();if(token!==state.token)return;
+    if(!response.ok)throw new Error(result.error||'AI labeling is unavailable.');
+    if(!Array.isArray(result.labels))throw new Error('The response could not be read.');
+    state.labels=result.labels.map((p,i)=>{const [x,y,w,h]=p.bbox;return{id:i,text:p.text,original:p.class,score:null,ax:clamp(x+w/2,0,1),ay:clamp(y+h*.5,0,1),bbox:p.bbox};});
+    draw();message(state.labels.length?`${state.labels.length} labels. AI can make mistakes; review before sharing. Confidence scores are unavailable for these labels.`:'No clear matches. Try a closer photo or add a description.');
+  }catch(e){
+    if(token!==state.token)return;
+    await detectLocal(token);
+    if(token===state.token)error((e.name==='TimeoutError'?'AI labeling timed out.':e.message)+' Showing basic object labels; text instructions were not applied.');
+  }finally{photo.width=photo.height=1;if(token===state.token)busy(false);}
+}
+async function detectLocal(token=state.token){
+  error('');$('retry').hidden=true;busy(true,'Loading basic detector...');message('Basic detection runs on your device. First use downloads the model.');
   try{
     const model=await getModel();if(token!==state.token)return;
     // Overlapping close-ups help the 300px detector find smaller objects.
@@ -78,14 +106,28 @@ async function detect(token=state.token){
     if(token!==state.token)return;
     state.labels=onePerCategory(mergeDetections(found)).slice(0,10).map((p,i)=>{const [x,y,w,h]=p.bbox;return{id:i,text:aliases[p.class]||p.class,original:p.class,score:p.score,ax:clamp(x+w/2,0,1),ay:clamp(y+h*.55,0,1),bbox:p.bbox};});
     draw();const n=state.labels.length;message(n?`${n} ${n===1?'label':'labels'}. AI can make mistakes; review before sharing.`:'No confident matches. Try a closer or clearer photo.');
-  }catch{if(token===state.token){error('Detection could not finish. Check your connection and try again.');$('retry').hidden=false;message('Your image stays on your device.');}}
+  }catch{if(token===state.token){error('Detection could not finish. Check your connection and try again.');$('retry').hidden=false;message('Your original image is unchanged.');}}
   finally{if(token===state.token)busy(false);}
 }
 // Keep the native file input under the tap, including in mobile in-app browsers.
 for(const id of ['file','replace-file'])$(id).addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)openFile(file);});
 for(const type of ['dragenter','dragover'])$('stage').addEventListener(type,e=>{e.preventDefault();$('stage').classList.add('dragging');});
 $('stage').addEventListener('dragleave',()=>$('stage').classList.remove('dragging'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('dragging');openFile(e.dataTransfer.files[0]);});
-$('scores').oninput=()=>draw();$('retry').onclick=()=>detect();
+$('scores').oninput=()=>draw();$('retry').onclick=()=>detect(++state.token);
+$('guidance').onsubmit=e=>{e.preventDefault();stopVoice();if(state.loaded&&!state.busy)detect(++state.token);};
+let recognition=null;
+function stopVoice(){if(recognition){recognition.abort();recognition=null;}$('mic').setAttribute('aria-pressed','false');}
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRecognition){$('mic').disabled=true;$('mic').title='Voice is unavailable in this browser. You can type instead.';}
+$('mic').onclick=()=>{
+  if(recognition){stopVoice();return;}error('');
+  const speech=new SpeechRecognition();recognition=speech;speech.lang=navigator.language||'en-US';speech.continuous=false;speech.interimResults=false;
+  speech.onresult=e=>{$('description').value=e.results[0][0].transcript.slice(0,500);$('description').focus();};
+  speech.onerror=e=>{if(e.error!=='aborted')error('Voice input is unavailable. Please type your instructions instead.');};
+  speech.onend=()=>{if(recognition===speech){recognition=null;$('mic').setAttribute('aria-pressed','false');}};
+  try{$('mic').setAttribute('aria-pressed','true');speech.start();}catch{stopVoice();error('Could not start voice input. Please type instead.');}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice();});
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
 canvas.addEventListener('pointerdown',e=>{if(state.busy)return;const p=point(e),hit=[...state.layout].reverse().find(l=>p.x>=l.x&&p.x<=l.x+l.w&&p.y>=l.y&&p.y<=l.y+l.h);if(!hit)return;state.drag={id:hit.id,dx:p.x-hit.x,dy:p.y-hit.y};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=point(e),l=state.labels.find(l=>l.id===state.drag.id);if(l){l.position={x:(p.x-state.drag.dx)/canvas.width,y:(p.y-state.drag.dy)/canvas.height};draw();}});
