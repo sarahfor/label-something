@@ -1,14 +1,14 @@
-# Label my world
+# Label Something
 
 A phone-friendly, static photo-labeling experiment by Sarah Forrest.
 
 ## Use
 
-Choose a photo, review the detected labels, edit or add your own, and download a PNG. Tags and connector dots can be dragged. Original photos are not modified. Exports are capped at 2400 pixels on the longest side for mobile reliability.
+Tap the plus to add a photo, optionally turn on confidence scores, and download a PNG. Glass labels have no connector lines or nodes. Tags can be dragged. Original photos are not modified. Exports are capped at 2400 pixels on the longest side for mobile reliability.
 
 ## Detection and limits
 
-Real TensorFlow.js COCO-SSD (MobileNet v2) inference runs on the visitor's device. This is a conventional object detector, not a vision-language model. It recognizes 80 common object categories and cannot guarantee correct labels. User edits are marked custom and have no model confidence attached. It does not infer occupation or identify a person. Up to 10 labels are displayed; the confidence threshold filters predictions.
+Real TensorFlow.js COCO-SSD (MobileNet v2) inference runs on the visitor's device. This is a conventional object detector, not a vision-language model. It recognizes 80 common object categories and cannot guarantee correct labels. It does not infer occupation or identify a person. Up to 10 labels are displayed, with a minimum confidence of 65%. One whole-image pass and nine overlapping crop passes help detect smaller objects. Reported percentages are model scores, not a guarantee of correctness.
 
 ## Privacy
 

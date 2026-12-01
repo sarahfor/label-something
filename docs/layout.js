@@ -6,7 +6,11 @@ export function iou(a,b) {
 export function mergeDetections(predictions) {
   const result=[];
   for(const p of [...predictions].sort((a,b)=>b.score-a.score)) {
-    if(!result.some(other=>other.class===p.class&&iou(other.bbox,p.bbox)>.25))result.push(p);
+    if(!result.some(other=>{
+      if(other.class!==p.class)return false;
+      const a=other.bbox,b=p.bbox,intersection=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+      return iou(a,b)>.25||intersection/Math.max(1e-9,Math.min(a[2]*a[3],b[2]*b[3]))>.8;
+    }))result.push(p);
   }
   return result;
 }
