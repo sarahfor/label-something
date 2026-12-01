@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {clamp,placeLabels,overlaps,mergeDetections,iou} from '../docs/layout.js';
+test('clamps values',()=>{assert.equal(clamp(-2,0,1),0);assert.equal(clamp(2,0,1),1);});
+test('labels remain within landscape and portrait images',()=>{for(const [w,h] of [[1052,1495],[300,400],[1200,500]]){const labels=Array.from({length:10},(_,i)=>({id:i,display:'a long object label '+i,ax:i/9,ay:i/9}));const result=placeLabels(labels,w,h,t=>t.length*10,20);for(const p of result){assert(p.x>=0&&p.y>=0);assert(p.x+p.w<=w);assert(p.y+p.h<=h);}}});
+test('manual positions are constrained',()=>{const [l]=placeLabels([{display:'phone',ax:.5,ay:.5,position:{x:10,y:-2}}],1000,1000,()=>50,20);assert(l.x+l.w<=1000);assert(l.y>=0);});
+test('separated labels avoid collisions',()=>{const out=placeLabels([{display:'phone',ax:.3,ay:.3},{display:'cup',ax:.7,ay:.7}],1000,1000,()=>100,20);assert(!overlaps(...out));});
+test('deduplicates overlapping crop detections without merging distinct objects',()=>{const result=mergeDetections([{class:'cup',score:.9,bbox:[.1,.1,.2,.2]},{class:'cup',score:.7,bbox:[.11,.12,.2,.2]},{class:'cup',score:.8,bbox:[.7,.7,.2,.2]}]);assert.equal(result.length,2);assert.equal(result[0].score,.9);assert.equal(iou([0,0,1,1],[0,0,1,1]),1);});

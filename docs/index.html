@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9f8">
+  <meta name="description" content="Label your world. A photo-labeling experiment by Sarah Forrest. Private, on-device object detection with editable labels and PNG downloads.">
+  <meta property="og:title" content="Label my world · Sarah Forrest">
+  <meta property="og:description" content="A little computer vision experiment. Your photo, your labels.">
+  <title>Label my world · Sarah Forrest</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/lucide.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Label my world home"><i data-lucide="scan"></i><span>Label my world<span class="byline">an experiment by Sarah Forrest</span></span></a>
+    <span class="local"><span></span>On-device AI</span>
+  </header>
+  <main>
+    <div class="workspace-heading"><h1>Your world, annotated.</h1><span class="edition">COMPUTER VISION / 001</span></div>
+    <section class="workspace" aria-label="Photo label editor">
+      <div class="photo-column">
+        <div class="stage" id="stage">
+          <div class="empty" id="empty">
+            <div class="upload-symbol"><i data-lucide="scan-line"></i></div>
+            <h2>What are we looking at?</h2>
+            <div class="upload-actions">
+              <button class="primary" id="choose"><i data-lucide="image-plus"></i>Choose photo</button>
+              <button class="secondary" id="camera"><i data-lucide="camera"></i>Take photo</button>
+            </div>
+            <span class="formats">JPG, PNG, WebP, HEIC · up to 30 MB</span>
+          </div>
+          <canvas id="canvas" hidden aria-label="Photo with editable object labels"></canvas>
+          <div class="processing" id="processing" hidden role="status"><span class="spinner"></span><span id="processing-text">Reading photo...</span></div>
+        </div>
+        <div class="image-toolbar" id="image-toolbar" hidden>
+          <span id="dimensions"></span>
+          <div class="toolbar-actions"><button class="icon-btn" id="replace" title="Choose another photo" aria-label="Choose another photo"><i data-lucide="image-plus"></i></button><button class="icon-btn" id="original" title="Show original" aria-label="Show original" aria-pressed="false"><i data-lucide="eye"></i></button><button class="icon-btn" id="reset" title="Reset label positions" aria-label="Reset label positions"><i data-lucide="rotate-ccw"></i></button></div>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Your photo stays on your device.</p>
+        <p id="error" class="error" role="alert" hidden></p>
+      </div>
+      <aside class="controls" aria-label="Label settings">
+        <div class="section-heading"><h2>Labels <span id="count" class="count">0</span></h2><button id="add" class="icon-btn" title="Add a custom label" aria-label="Add a custom label" disabled><i data-lucide="plus"></i></button></div>
+        <div id="labels" class="label-list"><p class="muted empty-list">No photo selected</p></div>
+        <fieldset id="settings" disabled>
+          <legend>Appearance</legend>
+          <label class="setting">Label size<input id="size" type="range" min="14" max="30" value="21" aria-label="Label size"></label>
+          <label class="setting">Model confidence <output id="threshold-value">60%</output><input id="threshold" type="range" min="45" max="90" step="5" value="60" aria-label="Minimum model confidence"></label>
+          <label class="toggle-row">Connector lines<input id="connectors" type="checkbox" checked role="switch"></label>
+          <label class="toggle-row">Confidence scores<input id="scores" type="checkbox" role="switch"></label>
+          <div class="swatches" role="group" aria-label="Label appearance"><button class="swatch active" data-theme="dark" aria-label="Charcoal glass" aria-pressed="true" title="Charcoal glass"><span class="dark-sample"></span></button><button class="swatch" data-theme="light" aria-label="Frosted glass" aria-pressed="false" title="Frosted glass"><span class="light-sample"></span></button></div>
+        </fieldset>
+        <div class="export-actions"><button id="download" class="primary" disabled><i data-lucide="download"></i>Download PNG</button><button id="share" class="secondary" hidden disabled><i data-lucide="share-2"></i>Share image</button><button id="retry" class="text-btn" hidden>Retry detection</button></div>
+        <details class="privacy"><summary>About this experiment</summary><p>Automatic labels use COCO-SSD, an object detector trained on 80 everyday categories. It can miss objects or mislabel them. Review the labels before sharing. It does not identify people, their profession, or every brand.</p><p>Photos are processed in this browser, never uploaded by this app. Images are not saved to a server. Model files download from this site. GitHub may log visits. No API key, account, or payment is needed.</p><p>Edit a label in the list. Drag a tag or its dot on the photo to reposition it. Custom labels are yours, not model predictions.</p><a href="https://github.com/sarahfor/label-my-world" target="_blank" rel="noopener noreferrer">Source & credits</a></details>
+      </aside>
+    </section>
+  </main>
+  <footer>
+    <p>Made with curiosity. <span>By Sarah Forrest.</span></p>
+    <nav class="socials" aria-label="Connect with Sarah"><a href="https://www.instagram.com/sarforre/" target="_blank" rel="noopener noreferrer"><i data-lucide="instagram"></i>Instagram<i class="out" data-lucide="arrow-up-right"></i></a><a href="https://sarahforrestai.com/" target="_blank" rel="noopener noreferrer"><i data-lucide="globe-2"></i>Website<i class="out" data-lucide="arrow-up-right"></i></a><a href="https://www.linkedin.com/in/sarforre/" target="_blank" rel="noopener noreferrer"><i data-lucide="linkedin"></i>LinkedIn<i class="out" data-lucide="arrow-up-right"></i></a></nav>
+  </footer>
+  <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
+  <input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
+</body>
+</html>
